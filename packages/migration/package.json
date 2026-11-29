@@ -1,0 +1,51 @@
+{
+  "name": "@gasboost/migration",
+  "version": "0.1.0",
+  "description": "Node.js migrations for Google Sheets backed Gasboost databases",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "pack:check": "pnpm pack"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@googleapis/sheets": "^18.1.3",
+    "zod": "^4.6.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.4",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.0",
+    "@gasboost/table": "^0.2.0"
+  },
+  "keywords": [
+    "gasboost",
+    "google-sheets",
+    "migrations"
+  ],
+  "license": "MIT",
+  "packageManager": "pnpm@10.18.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gasboost/dev.git",
+    "directory": "packages/migration"
+  },
+  "homepage": "https://github.com/gasboost/dev",
+  "peerDependencies": {
+    "@gasboost/table": "^0.2.0"
+  }
+}

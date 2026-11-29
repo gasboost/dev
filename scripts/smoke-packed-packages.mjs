@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const workspaceRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const packageDirectories = [
   "packages/config",
+  "packages/migration",
   "packages/console-runtime",
   "packages/console",
   "packages/cli",
@@ -67,6 +68,18 @@ try {
     ".bin",
     process.platform === "win32" ? "gasboost.cmd" : "gasboost",
   );
+
+  await run("node", ["--input-type=module", "-e", `
+    import { generate, loadMigrations, apply, status, baseline } from "@gasboost/migration";
+    import { defineTable } from "@gasboost/table";
+    import { z } from "zod";
+    const tables = [defineTable({ name: "notes", schema: z.object({ title: z.string() }) })];
+    await generate({ tables, directory: "migrations" });
+    const loaded = await loadMigrations("migrations");
+    if (loaded.length !== 1 || ![apply, status, baseline].every(fn => typeof fn === "function")) {
+      throw new Error("Packed migration entry point is incomplete");
+    }
+  `], projectRoot);
 
   cli = spawn(cliPath, ["console", "open", "--no-browser"], {
     cwd: projectRoot,

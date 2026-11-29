@@ -241,3 +241,7 @@ generic localhost operation runtime
 ## License
 
 MIT
+
+## Google Sheets migrations
+
+Configure `migration.source` and `migration.out` in `gasboost.config.ts`. Run `gasboost migrate --help` for the commands and the explicit target options. See the [migration package guide](https://github.com/gasboost/dev/tree/main/packages/migration) for configuration, authentication, and usage.

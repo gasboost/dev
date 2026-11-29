@@ -1,4 +1,5 @@
 import type { ConsoleOpenCommand } from "../console/ConsoleOpenCommand.js";
+import { migrateUsage, type MigrateCommand } from "../migration/MigrateCommand.js";
 import type { RtdbRulesCommand } from "../rtdb/RtdbRulesCommand.js";
 
 export class CommandRouter {
@@ -6,15 +7,20 @@ export class CommandRouter {
 
   private readonly rtdbRulesCommand: RtdbRulesCommand;
 
+  private readonly migrateCommand: MigrateCommand;
+
   public constructor({
     consoleOpenCommand,
     rtdbRulesCommand,
+    migrateCommand,
   }: {
     consoleOpenCommand: ConsoleOpenCommand;
     rtdbRulesCommand: RtdbRulesCommand;
+    migrateCommand: MigrateCommand;
   }) {
     this.consoleOpenCommand = consoleOpenCommand;
     this.rtdbRulesCommand = rtdbRulesCommand;
+    this.migrateCommand = migrateCommand;
   }
 
   public async route(args: readonly string[]): Promise<void> {
@@ -24,6 +30,7 @@ export class CommandRouter {
           "Usage:",
           "  gasboost console open [--no-browser]",
           "  gasboost rtdb rules",
+          ...migrateUsage,
         ].join("\n"),
       );
 
@@ -47,6 +54,11 @@ export class CommandRouter {
 
       console.log(`Firebase RTDB Security Rules generated: ${outputPath}`);
 
+      return;
+    }
+
+    if (args[0] === "migrate") {
+      await this.migrateCommand.execute(args.slice(1));
       return;
     }
 

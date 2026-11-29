@@ -37,6 +37,21 @@ export async function loadGasboostConfig({
 export function normalizeGasboostConfig(
   config: GasboostConfig,
 ): NormalizedGasboostConfig {
+  const migration = config.migration;
+  if (
+    migration !== undefined &&
+    (migration === null ||
+      typeof migration !== "object" ||
+      typeof migration.source !== "string" ||
+      !migration.source.trim() ||
+      typeof migration.out !== "string" ||
+      !migration.out.trim())
+  ) {
+    throw new Error(
+      "Gasboost migration config requires nonblank source and out paths.",
+    );
+  }
+
   const realtimeDatabase = config.firebase?.realtimeDatabase ?? config.rtdb;
   const firebase: GasboostFirebaseConfig | undefined =
     realtimeDatabase === undefined
@@ -48,5 +63,6 @@ export function normalizeGasboostConfig(
       ? {}
       : { appsScript: config.appsScript }),
     ...(firebase === undefined ? {} : { firebase }),
+    ...(migration === undefined ? {} : { migration }),
   };
 }

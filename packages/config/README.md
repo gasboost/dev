@@ -187,3 +187,7 @@ rtdb
 ## License
 
 MIT
+
+## Migration configuration
+
+The optional `migration` section requires `source` and `out` paths relative to the project root. The source module exports the existing production table definitions as a named `tables` array. See the [migration package guide](https://github.com/gasboost/dev/tree/main/packages/migration) for usage.

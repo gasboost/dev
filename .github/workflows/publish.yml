@@ -18,6 +18,7 @@ jobs:
       contents: read
 
     outputs:
+      publish-migration: ${{ steps.versions.outputs.publish-migration }}
       publish-config: ${{ steps.versions.outputs.publish-config }}
       publish-console-runtime: ${{ steps.versions.outputs.publish-console-runtime }}
       publish-console: ${{ steps.versions.outputs.publish-console }}
@@ -60,6 +61,7 @@ jobs:
             fi
           }
 
+          check_package publish-migration packages/migration/package.json
           check_package publish-config packages/config/package.json
           check_package publish-console-runtime packages/console-runtime/package.json
           check_package publish-console packages/console/package.json
@@ -73,6 +75,7 @@ jobs:
     needs: check-versions
     if: >-
       ${{
+        needs.check-versions.outputs.publish-migration == 'true' ||
         needs.check-versions.outputs.publish-config == 'true' ||
         needs.check-versions.outputs.publish-console-runtime == 'true' ||
         needs.check-versions.outputs.publish-console == 'true' ||
@@ -254,7 +257,30 @@ jobs:
         working-directory: packages/console
         run: pnpm publish --access public --no-git-checks
 
-      # @gasboost/cli consumes config, console-runtime and console.
+      # @gasboost/cli consumes migration.
+      - name: Build migration
+        if: ${{ needs.check-versions.outputs.publish-migration == 'true' || needs.check-versions.outputs.publish-cli == 'true' }}
+        run: pnpm --filter @gasboost/migration build
+
+      - name: Typecheck migration
+        if: ${{ needs.check-versions.outputs.publish-migration == 'true' }}
+        run: pnpm --filter @gasboost/migration typecheck
+
+      - name: Test migration
+        if: ${{ needs.check-versions.outputs.publish-migration == 'true' }}
+        run: pnpm --filter @gasboost/migration test
+
+      - name: Verify migration package contents
+        if: ${{ needs.check-versions.outputs.publish-migration == 'true' }}
+        working-directory: packages/migration
+        run: pnpm pack
+
+      - name: Publish migration
+        if: ${{ needs.check-versions.outputs.publish-migration == 'true' }}
+        working-directory: packages/migration
+        run: pnpm publish --access public --no-git-checks
+
+      # @gasboost/cli consumes config, console-runtime, console and migration.
       - name: Build cli
         if: ${{ needs.check-versions.outputs.publish-cli == 'true' }}
         run: pnpm --filter @gasboost/cli build
