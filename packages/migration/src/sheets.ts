@@ -144,7 +144,7 @@ class SpreadsheetConnection {
           })),
         },
         fields:
-          "sheets(properties(sheetId),data(startRow,startColumn,rowData(values(userEnteredValue,effectiveValue)))",
+          "sheets(properties(sheetId),data(startRow,startColumn,rowData(values(userEnteredValue,effectiveValue))))",
       }),
     );
     const byId = new Map(

@@ -110,6 +110,9 @@ function sheets(...grids: Grid[]) {
     SheetsClient["spreadsheets"]["getByDataFilter"]
   >(async (params) => {
     expect(params.spreadsheetId).toBe(id);
+    expect(params.fields).toBe(
+      "sheets(properties(sheetId),data(startRow,startColumn,rowData(values(userEnteredValue,effectiveValue))))",
+    );
     const ids = params.requestBody?.dataFilters?.map(
       (filter) => filter.gridRange?.sheetId,
     );
