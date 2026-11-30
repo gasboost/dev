@@ -6,6 +6,7 @@ describe("CommandRouter", () => {
     const execute = vi.fn(async () => "/project/database.rules.json");
 
     const router = new CommandRouter({
+      migrateCommand: { execute: vi.fn() } as never,
       consoleOpenCommand: { execute: vi.fn() } as never,
       rtdbRulesCommand: { execute } as never,
     });
@@ -27,6 +28,7 @@ describe("CommandRouter", () => {
     const execute = vi.fn();
 
     const router = new CommandRouter({
+      migrateCommand: { execute: vi.fn() } as never,
       consoleOpenCommand: { execute: vi.fn() } as never,
       rtdbRulesCommand: { execute } as never,
     });
@@ -42,6 +44,10 @@ describe("CommandRouter", () => {
         "Usage:",
         "  gasboost console open [--no-browser]",
         "  gasboost rtdb rules",
+        "  gasboost migrate generate",
+        "  gasboost migrate apply --spreadsheet-id <id>",
+        "  gasboost migrate status --spreadsheet-id <id>",
+        "  gasboost migrate baseline --spreadsheet-id <id> --through <migration-id> [--confirm-dml]",
       ].join("\n"),
     );
 
@@ -52,6 +58,7 @@ describe("CommandRouter", () => {
     const execute = vi.fn();
 
     const router = new CommandRouter({
+      migrateCommand: { execute: vi.fn() } as never,
       consoleOpenCommand: { execute: vi.fn() } as never,
       rtdbRulesCommand: { execute } as never,
     });
@@ -64,6 +71,7 @@ describe("CommandRouter", () => {
   it("console open commandを実行する", async () => {
     const execute = vi.fn(async () => "http://127.0.0.1:3000");
     const router = new CommandRouter({
+      migrateCommand: { execute: vi.fn() } as never,
       consoleOpenCommand: { execute } as never,
       rtdbRulesCommand: { execute: vi.fn() } as never,
     });
@@ -81,6 +89,7 @@ describe("CommandRouter", () => {
   it("--no-browserではbrowserを開かずにconsoleを起動する", async () => {
     const execute = vi.fn(async () => "http://127.0.0.1:3000");
     const router = new CommandRouter({
+      migrateCommand: { execute: vi.fn() } as never,
       consoleOpenCommand: { execute } as never,
       rtdbRulesCommand: { execute: vi.fn() } as never,
     });

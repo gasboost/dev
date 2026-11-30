@@ -4,6 +4,7 @@ import { loadGasboostConfig, ModuleLoader } from "@gasboost/config";
 import { Cli } from "./cli/Cli.js";
 import { CommandRouter } from "./cli/CommandRouter.js";
 import { ConsoleOpenCommand } from "./console/ConsoleOpenCommand.js";
+import { MigrateCommand } from "./migration/MigrateCommand.js";
 import { RtdbRulesCommand } from "./rtdb/RtdbRulesCommand.js";
 import { RtdbRulesWriter } from "./rtdb/RtdbRulesWriter.js";
 
@@ -22,6 +23,7 @@ const rtdbRulesCommand = new RtdbRulesCommand({
 const commandRouter = new CommandRouter({
   consoleOpenCommand: new ConsoleOpenCommand(projectRoot),
   rtdbRulesCommand,
+  migrateCommand: new MigrateCommand(projectRoot, moduleLoader),
 });
 
 const cli = new Cli(commandRouter);

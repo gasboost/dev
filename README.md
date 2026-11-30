@@ -11,6 +11,7 @@ packages/
 ├─ create-gasboost   @gasboost/create
 ├─ config            @gasboost/config
 ├─ cli               @gasboost/cli
+├─ migration         @gasboost/migration
 ├─ console           @gasboost/console
 ├─ console-runtime   @gasboost/console-runtime
 ├─ vite              @gasboost/vite
@@ -61,6 +62,8 @@ Apps Script / Firebase / Deployment setup
 `@gasboost/create` generates the local project structure.
 
 `gasboost console` then manages the lifecycle around that project without turning the generator into a setup wizard.
+
+For Sheets-backed projects, `gasboost migrate` generates migrations from shared table definitions and applies them during deployment. See the [migration package guide](packages/migration/README.md) for setup and usage.
 
 ## Packages
 

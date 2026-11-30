@@ -3,6 +3,7 @@ export {
   type GasboostAppsScriptConfig,
   type GasboostConfig,
   type GasboostFirebaseConfig,
+  type GasboostMigrationConfig,
   type GasboostRtdbConfig,
   type NormalizedGasboostConfig,
 } from "./GasboostConfig.js";
