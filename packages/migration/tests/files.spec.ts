@@ -153,6 +153,22 @@ describe("generation and files", () => {
     );
   });
 
+  it("keeps existing migration files when a managed table becomes readonly", async () => {
+    const { migration, path } = (await generate({
+      tables: [people, offices],
+      directory,
+    }))!;
+    const original = await readFile(path, "utf8");
+
+    await expect(
+      generate({ tables: [people, { ...offices, readonly: true }], directory }),
+    ).rejects.toThrow('Removing or renaming table "offices" is unsupported.');
+
+    expect(await readdir(directory)).toEqual(["0001.ts"]);
+    expect(await readFile(path, "utf8")).toBe(original);
+    await expect(loadMigrations(directory)).resolves.toEqual([migration]);
+  });
+
   it("loads declarative files without executing code", async () => {
     const { path } = (await generate({ tables: [people], directory }))!;
     await writeFile(

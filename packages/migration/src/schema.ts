@@ -82,6 +82,9 @@ const migrationFile = z.strictObject({
 });
 
 export type CellValue = z.infer<typeof cell>;
+export type MigrationTableDefinition = TableDefinition & {
+  readonly readonly?: boolean | undefined;
+};
 export type PhysicalTable = Readonly<{
   name: string;
   columns: readonly string[];
@@ -123,29 +126,30 @@ function parse<T>(validator: z.ZodType<T>, input: unknown, context: string): T {
 }
 
 export function extractSchema(
-  tables: readonly TableDefinition[],
+  tables: readonly MigrationTableDefinition[],
 ): PhysicalSchema {
   if (!Array.isArray(tables))
     throw new Error(
       'The named export "tables" must be an array of TableDefinition objects.',
     );
 
-  return parse(
-    physicalSchema,
-    Array.from(tables, (table, index) => {
-      if (!(table?.schema instanceof z.ZodObject)) {
-        throw new Error(`tables[${index}].schema must be a Zod object schema.`);
-      }
-      return {
-        name: table.name,
-        columns: Object.keys(table.schema.shape),
-        ...(table.primaryKey === undefined
-          ? {}
-          : { primaryKey: table.primaryKey }),
-      };
-    }),
-    "Invalid table definitions",
-  ).sort(compareNames);
+  const schema: PhysicalTable[] = [];
+  for (const [index, table] of tables.entries()) {
+    if (table?.readonly === true) continue;
+    if (!(table?.schema instanceof z.ZodObject)) {
+      throw new Error(`tables[${index}].schema must be a Zod object schema.`);
+    }
+    schema.push({
+      name: table.name,
+      columns: Object.keys(table.schema.shape),
+      ...(table.primaryKey === undefined
+        ? {}
+        : { primaryKey: table.primaryKey }),
+    });
+  }
+  return parse(physicalSchema, schema, "Invalid table definitions").sort(
+    compareNames,
+  );
 }
 
 function compareNames(a: PhysicalTable, b: PhysicalTable): number {
