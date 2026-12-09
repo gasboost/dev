@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@gasboost/tool": ["./agent-tool-api.ts"]
+    }
+  },
+  "include": ["./mcp-*.ts", "./agent-*.ts"],
+  "exclude": []
+}
