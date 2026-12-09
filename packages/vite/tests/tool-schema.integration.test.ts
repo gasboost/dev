@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import { build, type Plugin } from "vite";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { agent, gasboost, mcp } from "../src";
 import { getBuildOutputs } from "./helper";
 
@@ -84,7 +84,6 @@ test.each([false, true])("agent() keeps async and generic handlers working (gasb
   const result = await build({
     configFile: false,
     logLevel: "silent",
-    resolve: { alias: { "@gasboost/tool": resolve(fixtures, "agent-tool-api.ts") } },
     plugins: [agent({ tsconfig }), ...(withGasboost ? [gasboost({ entry }).build] : [])],
     build: {
       write: false,
@@ -100,7 +99,26 @@ test.each([false, true])("agent() keeps async and generic handlers working (gasb
   });
   expect(api.tools.generic.parameters.properties).toEqual({ id: { type: "string" } });
   expect(api.tools.ping.parameters.properties).toEqual({});
-  expect(await api.tools.search.handler({ query: "preserved" })).toBe("preserved");
+  const create = vi.fn()
+    .mockReturnValueOnce({
+      id: "resp_1",
+      output: [{ type: "function_call", call_id: "call_1", name: "search", arguments: '{"query":"preserved"}' }],
+    })
+    .mockReturnValueOnce({
+      id: "resp_2",
+      output: [{ type: "message", role: "assistant", content: [{ type: "output_text", text: "Found" }] }],
+    });
+
+  await expect(api.createAgent({ create }).run("search")).resolves.toMatchObject({
+    output: "Found",
+    calls: [{ name: "search", status: "success", result: "preserved" }],
+  });
+  expect(create.mock.calls[0][0].tools[0].parameters).toEqual(api.tools.search.parameters);
+  expect(create.mock.calls[1][0].input).toEqual([{
+    type: "function_call_output",
+    call_id: "call_1",
+    output: "preserved",
+  }]);
   expect(api.unrelated).toBe(42);
 });
 

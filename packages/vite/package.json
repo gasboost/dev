@@ -33,10 +33,12 @@
   },
   "type": "module",
   "devDependencies": {
+    "@gasboost/agent": "0.1.1",
     "@gasboost/app-mcp-test": "npm:@gasboost/app@5.6.0",
     "@gasboost/client": "0.6.0",
     "@gasboost/realtime-firebase": "^0.9.0",
     "@gasboost/sheetorm": "^3.4.0",
+    "@gasboost/tool": "0.1.1",
     "@playwright/test": "^1.64.1",
     "@types/google-apps-script": "^2.0.12",
     "@types/node": "^24.13.4",

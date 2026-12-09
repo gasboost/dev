@@ -8,7 +8,8 @@ const server = new Server({ name: "test", version: "1" })
   .tools({
     select: {
       description: "Return one of two object shapes",
-      handler: (input: { text: boolean }) => input.text ? { text: "yes" } : { number: 1 },
+      handler: (input: { text: boolean }): { text: string } | { number: number } =>
+        input.text ? { text: "yes" } : { number: 1 },
     },
     echo: {
       description: "Echo",

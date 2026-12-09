@@ -1,5 +1,5 @@
 import type { Plugin } from "vite";
-import { toolSchemaPlugin } from "./toolSchemaPlugin";
+import { ToolSchemaPlugin } from "./toolSchemaPlugin";
 
 export interface AgentOptions {
   tsconfig?: string;
@@ -10,9 +10,9 @@ export interface McpOptions {
 }
 
 export function agent(options: AgentOptions = {}): Plugin {
-  return toolSchemaPlugin("agent", options.tsconfig);
+  return new ToolSchemaPlugin("agent", options.tsconfig).plugin();
 }
 
 export function mcp(options: McpOptions = {}): Plugin {
-  return toolSchemaPlugin("mcp", options.tsconfig);
+  return new ToolSchemaPlugin("mcp", options.tsconfig).plugin();
 }

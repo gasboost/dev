@@ -1,3 +1,4 @@
+import { AppsScriptAgent, type OpenAIAgentConfig } from "@gasboost/agent";
 import { AppsScript } from "@gasboost/app";
 import { toolDefine as define } from "@gasboost/tool";
 
@@ -13,5 +14,12 @@ function toolDefine(value: number) {
   return value;
 }
 
-Object.assign(globalThis, { tools, unrelated: toolDefine(42) });
+Object.assign(globalThis, {
+  tools,
+  unrelated: toolDefine(42),
+  createAgent: (responses: OpenAIAgentConfig["responses"]) => new AppsScriptAgent({
+    tools,
+    llm: { provider: "openai", model: "gpt-5", responses },
+  }),
+});
 export default new AppsScript();

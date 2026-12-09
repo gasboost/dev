@@ -1100,7 +1100,7 @@ const server = new McpServer({ name: "example", version: "1.0.0" })
 - `outputSchema` はオブジェクト戻り値に生成します。配列・プリミティブ・`null`・`void`・`undefined` の戻り値では省略します。MCP ランタイムは生成済みスキーマで入出力を検証します。
 - `.tool(name, definition)` と `.tools(toolSet)` は、インライン定義と別ファイルからインポートした定義・Handler に対応します。定義には通常のオブジェクトを使い、一括登録では Tool 名ごとの具体的な型を保持してください。戻り値や定義を `any` や広い `McpToolSet` に型アサーションすると解析に必要な型情報が失われます。
 - Promise・thenable と、オブジェクトとそれ以外を混在させた戻り値の共用体はビルドエラーになります。
-- `@gasboost/mcp` 0.1.1 と `@gasboost/app` 5.6.0 を使って結合テストしています。
+- `@gasboost/mcp` 0.1.2 と `@gasboost/app` 5.6.0 を使って結合テストしています。
 
 ## Agent Tool のスキーマ生成
 

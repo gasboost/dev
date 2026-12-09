@@ -12,8 +12,8 @@ importers:
         specifier: 5.6.0
         version: 5.6.0
       '@gasboost/mcp':
-        specifier: 0.1.1
-        version: 0.1.1(@gasboost/app@5.6.0)
+        specifier: 0.1.2
+        version: 0.1.2(@gasboost/app@5.6.0)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -258,6 +258,9 @@ importers:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
     devDependencies:
+      '@gasboost/agent':
+        specifier: 0.1.1
+        version: 0.1.1
       '@gasboost/app-mcp-test':
         specifier: npm:@gasboost/app@5.6.0
         version: '@gasboost/app@5.6.0'
@@ -270,6 +273,9 @@ importers:
       '@gasboost/sheetorm':
         specifier: ^3.4.0
         version: 3.4.0(zod@4.6.2)
+      '@gasboost/tool':
+        specifier: 0.1.1
+        version: 0.1.1
       '@playwright/test':
         specifier: ^1.64.1
         version: 1.64.1
@@ -622,6 +628,17 @@ packages:
   '@formatjs/intl@4.2.1':
     resolution: {integrity: sha512-GiL0cReencWQkhfJedNLMe0Aorb/wyTRJdi+hLgG9gsDPy4yw2N+EkMcijf5+oGKd5jde75tr5nujsPg78bUTw==}
 
+  '@gasboost/agent@0.1.1':
+    resolution: {integrity: sha512-sgS0WhzFiksdZ67Jl/9KKU58HF+KDKjcya3JZqeiPFCcOqP0lOhv9szHY8cllzTMQVXondjH5B5n2LHupLeTdA==}
+    peerDependencies:
+      '@gasboost/gemini': ^0.1.0
+      '@gasboost/openai': ^0.1.0
+    peerDependenciesMeta:
+      '@gasboost/gemini':
+        optional: true
+      '@gasboost/openai':
+        optional: true
+
   '@gasboost/app@5.2.0':
     resolution: {integrity: sha512-wkxWsuwei4OnX19KWe9EL9/K89ZR1kUI5cTrMwbDuvymTXNsYwoE5PRHmnab7zjvbk24si8bImTGPOXAVNy7BQ==}
 
@@ -631,8 +648,8 @@ packages:
   '@gasboost/client@0.6.0':
     resolution: {integrity: sha512-uIokBgyO+/pDWS3d1od+eJp3sRYA2QplqQ7+FzBavV3JeceDt3rAZRLY4XJdAuetaKKG+SjeOOVaA7Z/psfMbg==}
 
-  '@gasboost/mcp@0.1.1':
-    resolution: {integrity: sha512-/zu13Lm0i1vs6yKKSsW6kptYyDj3EmBLqRSt+FEm/KUK/3qj9EFUE2A4Y1ULqe1j6OQkk7aQT23KWpw5sc8SHw==}
+  '@gasboost/mcp@0.1.2':
+    resolution: {integrity: sha512-qtVXp8B29v6DDwaGk5arhiZFmED3CKOCD8WVO6R36sEgr3EU9fZcwmiK2ytKQA8UsLRFwNZRd1qq0MRkjFmj7w==}
     peerDependencies:
       '@gasboost/app': ^5.6.0
 
@@ -668,8 +685,8 @@ packages:
     peerDependencies:
       zod: ^4.5.4
 
-  '@gasboost/tool@0.1.0':
-    resolution: {integrity: sha512-8wf8QeAgoK1VyxFpZG/Z0IgXIjvoeubP2y8Ec9VE/QrL9vp2QJrAIaFO69wEAKdqroBBuVkf5fKfaEQApWaqDg==}
+  '@gasboost/tool@0.1.1':
+    resolution: {integrity: sha512-7Kiiz5PDAcsR84ohrHwmX5SP1XXqaU2IQnAtgQqds0s2pIYj1vS0eBO6DrZZ9rYAytS7ZR3IvZWkzhzekNyG/Q==}
 
   '@google-cloud/cloud-sql-connector@1.12.0':
     resolution: {integrity: sha512-cUrI+6StY8F/dQB5Lujrl9TFYibDZGGWvPp1aHhvLn4btOlbflxdHoZ6NDWeWySCNtnOYhoiZNQfK4qPC5moBw==}
@@ -4721,16 +4738,20 @@ snapshots:
       '@formatjs/icu-messageformat-parser': 3.5.18
       intl-messageformat: 11.2.15
 
+  '@gasboost/agent@0.1.1':
+    dependencies:
+      '@gasboost/tool': 0.1.1
+
   '@gasboost/app@5.2.0': {}
 
   '@gasboost/app@5.6.0': {}
 
   '@gasboost/client@0.6.0': {}
 
-  '@gasboost/mcp@0.1.1(@gasboost/app@5.6.0)':
+  '@gasboost/mcp@0.1.2(@gasboost/app@5.6.0)':
     dependencies:
       '@gasboost/app': 5.6.0
-      '@gasboost/tool': 0.1.0
+      '@gasboost/tool': 0.1.1
       json-schema-library: 11.6.16
 
   '@gasboost/query@1.1.1(zod@4.6.2)':
@@ -4774,7 +4795,7 @@ snapshots:
     dependencies:
       zod: 4.6.2
 
-  '@gasboost/tool@0.1.0': {}
+  '@gasboost/tool@0.1.1': {}
 
   '@google-cloud/cloud-sql-connector@1.12.0':
     dependencies:

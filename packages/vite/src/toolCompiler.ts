@@ -4,7 +4,7 @@ import ts from "typescript6";
 // TypeScript 7 is the project compiler. This adapter uses the JS Compiler API
 // from TypeScript 6 for Vite's semantic analysis.
 export class ToolCompiler {
-  private readonly config: ts.ParsedCommandLine;
+  private readonly project: ts.CreateProgramOptions;
   private readonly packageNames = new Map<string, string | undefined>();
   private program?: ts.Program;
 
@@ -16,28 +16,47 @@ export class ToolCompiler {
 
     const config = ts.getParsedCommandLineOfConfigFile(configPath, {}, {
       ...ts.sys,
-      onUnRecoverableConfigFileDiagnostic: (diagnostic) => this.configError(diagnostic),
+      onUnRecoverableConfigFileDiagnostic(diagnostic) {
+        throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
+      },
     });
     if (!config) throw new Error(`Cannot read ${configPath}.`);
-    for (const diagnostic of config.errors) {
-      // Solution configs and Vite entries may have no matching include glob.
-      if (diagnostic.code !== 18003) this.configError(diagnostic);
-    }
-    this.config = config;
+    // Solution configs and Vite entries may have no matching include glob.
+    const errors = config.errors.filter((diagnostic) => diagnostic.code !== 18003);
+    if (errors.length) throw new Error(ts.formatDiagnostics(errors, {
+      getCanonicalFileName: (file) => file,
+      getCurrentDirectory: ts.sys.getCurrentDirectory,
+      getNewLine: () => ts.sys.newLine,
+    }));
+
+    this.project = {
+      rootNames: config.fileNames,
+      options: { ...config.options, strictNullChecks: true, noEmit: true },
+      projectReferences: config.projectReferences,
+    };
   }
 
-  analyze(file: string, code: string) {
-    this.program ??= this.createProgram();
-    const original = this.program.getSourceFile(file);
+  public analyze(file: string, code: string) {
+    this.program ??= ts.createProgram(this.project);
+    let program = this.program;
     // The Vite input owns edit offsets. Parse an overlay if an earlier plugin
     // changed it or if tsconfig excludes this module.
-    const program = original?.text === code ? this.program : this.createProgram(file, code);
+    if (program.getSourceFile(file)?.text !== code) {
+      const host = ts.createCompilerHost(this.project.options);
+      const readFile = host.readFile.bind(host);
+      host.readFile = (name) => name === file ? code : readFile(name);
+      program = ts.createProgram({
+        ...this.project,
+        rootNames: [...new Set([...this.project.rootNames, file])],
+        host,
+      });
+    }
     const source = program.getSourceFile(file);
     if (!source) throw new Error(`Cannot analyze TypeScript source ${file}.`);
     return { source, checker: program.getTypeChecker() };
   }
 
-  fromPackage(symbol: ts.Symbol | undefined, packageName: string): boolean {
+  public fromPackage(symbol: ts.Symbol | undefined, packageName: string): boolean {
     return symbol?.declarations?.some((decl) => {
       const file = decl.getSourceFile().fileName;
       if (!this.packageNames.has(file)) {
@@ -47,25 +66,5 @@ export class ToolCompiler {
       }
       return this.packageNames.get(file) === packageName;
     }) ?? false;
-  }
-
-  private createProgram(file?: string, code?: string) {
-    const { fileNames, options, projectReferences } = this.config;
-    const compilerOptions = { ...options, strictNullChecks: true, noEmit: true };
-    const host = ts.createCompilerHost(compilerOptions);
-    if (file !== undefined && code !== undefined) {
-      const readFile = host.readFile.bind(host);
-      host.readFile = (name) => name === file ? code : readFile(name);
-    }
-    return ts.createProgram({
-      rootNames: file && !fileNames.includes(file) ? [...fileNames, file] : fileNames,
-      options: compilerOptions,
-      projectReferences,
-      host,
-    });
-  }
-
-  private configError(diagnostic: ts.Diagnostic): never {
-    throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
   }
 }
