@@ -1,6 +1,6 @@
 {
   "name": "@gasboost/vite",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "description": "A Vite plugin for building @gasboost/app applications for Google Apps Script.",
   "keywords": [
     "google-apps-script",
@@ -33,9 +33,12 @@
   },
   "type": "module",
   "devDependencies": {
+    "@gasboost/agent": "0.1.1",
+    "@gasboost/app-mcp-test": "npm:@gasboost/app@5.6.0",
     "@gasboost/client": "0.6.0",
     "@gasboost/realtime-firebase": "^0.9.0",
     "@gasboost/sheetorm": "^3.4.0",
+    "@gasboost/tool": "0.1.1",
     "@playwright/test": "^1.64.1",
     "@types/google-apps-script": "^2.0.12",
     "@types/node": "^24.13.4",
@@ -56,7 +59,9 @@
     "@gasboost/app": "5.2.0",
     "@gasboost/fake-core": "workspace:^",
     "@gasboost/fake-node": "workspace:^",
-    "typescript": "^7.0.2"
+    "magic-string": "^0.30.21",
+    "typescript": "^7.0.2",
+    "typescript6": "npm:@typescript/typescript6@^6.0.2"
   },
   "publishConfig": {
     "access": "public"

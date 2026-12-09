@@ -2,7 +2,7 @@
 
 `@gasboost/app` で構築した Google Apps Script アプリケーションを、Vite でビルド・ローカル開発するためのプラグインです。
 
-`@gasboost/vite` は用途ごとに2つの Vite Plugin を提供します。
+`gasboost()` は用途ごとに2つの Vite Plugin を提供します。
 
 - `build` — Google Apps Script 向けの production build
 - `dev` — ローカル開発時の RPC 実行
@@ -1066,3 +1066,60 @@ export default app;
 ## License
 
 MIT
+
+## MCP Tool のスキーマ生成
+
+`mcp()` は `@gasboost/mcp` の Tool 定義に、Handler の TypeScript 型から生成した
+JSON Schema を埋め込みます。GAS 向けに `gasboost().build` を使う場合は同じ
+`plugins` 配列に追加します。既存の Vite ビルドに `mcp()` だけを追加する使い方にも対応します。
+
+```ts
+import { defineConfig } from "vite";
+import { gasboost, mcp } from "@gasboost/vite";
+
+const { build } = gasboost({ entry: "src/server.ts" });
+export default defineConfig({ plugins: [build, mcp()] });
+```
+
+```ts
+import { McpServer, mcpToolDefine } from "@gasboost/mcp";
+
+const math = mcpToolDefine({
+  double: {
+    description: "指定された数値を2倍にします",
+    handler: (input: { value: number }) => ({ value: input.value * 2 }),
+  },
+});
+
+const server = new McpServer({ name: "example", version: "1.0.0" })
+  .tool("ping", { description: "接続を確認します", handler: () => "pong" })
+  .tools(math);
+```
+
+- `inputSchema` は第1引数のオブジェクト型から生成します。引数なしの Handler には空のオブジェクト型を使います。第2引数の `AppsScriptContext` はスキーマ生成の対象外です。
+- `outputSchema` はオブジェクト戻り値に生成します。配列・プリミティブ・`null`・`void`・`undefined` の戻り値では省略します。MCP ランタイムは生成済みスキーマで入出力を検証します。
+- `.tool(name, definition)` と `.tools(toolSet)` は、インライン定義と別ファイルからインポートした定義・Handler に対応します。定義には通常のオブジェクトを使い、一括登録では Tool 名ごとの具体的な型を保持してください。戻り値や定義を `any` や広い `McpToolSet` に型アサーションすると解析に必要な型情報が失われます。
+- Promise・thenable と、オブジェクトとそれ以外を混在させた戻り値の共用体はビルドエラーになります。
+- `@gasboost/mcp` 0.1.2 と `@gasboost/app` 5.6.0 を使って結合テストしています。
+
+## Agent Tool のスキーマ生成
+
+`agent()` は `@gasboost/tool` の `toolDefine()` を使う定義に `parameters` を生成します。
+Handler は引数なし、またはオブジェクト引数1つの形を使います。同期・非同期の
+Handler に対応し、戻り値のスキーマは生成しません。`plugins: [agent()]` または
+`plugins: [build, agent()]` のように、用途に合わせて登録できます。
+
+### 型解析の設定と制約
+
+`mcp()` と `agent()` は、Vite のルートから見つかる最寄りの `tsconfig.json` を使い、
+ビルド対象の TypeScript モジュールを解析します。ルートからの相対パスまたは
+絶対パスを `mcp({ tsconfig: "tsconfig.server.json" })` のように指定できます。
+
+文字列・数値・真偽値・`null`、リテラル、配列、オブジェクト、任意プロパティ、
+共用体、文字列インデックスシグネチャ、制約のあるジェネリクスに対応します。
+明示的に文字列インデックスシグネチャを持つ型を除き、オブジェクトの追加プロパティを拒否します。
+
+`any`・`unknown`、関数を持つデータ、クラス、タプル、交差型、再帰型、
+無制約ジェネリクス、Handler のオーバーロードや可変長引数はビルドエラーになります。
+`inputSchema`・`outputSchema`・`parameters` はそれぞれのプラグインが生成するため、
+対象の Tool 定義では手動で指定しないでください。
