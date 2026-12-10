@@ -1,4 +1,3 @@
-import type { TableDefinition } from "@gasboost/table";
 import { randomUUID } from "node:crypto";
 import {
   link,
@@ -17,6 +16,7 @@ import {
   nextId,
   validateMigrations,
   type Migration,
+  type MigrationTableDefinition,
 } from "./schema.js";
 
 export async function loadMigrations(
@@ -60,7 +60,7 @@ export async function generate({
   tables,
   directory,
 }: {
-  readonly tables: readonly TableDefinition[];
+  readonly tables: readonly MigrationTableDefinition[];
   readonly directory: string;
 }): Promise<{ readonly path: string; readonly migration: Migration } | null> {
   const schema = extractSchema(tables);

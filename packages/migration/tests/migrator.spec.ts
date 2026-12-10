@@ -1,8 +1,14 @@
 import type { sheets_v4 } from "@googleapis/sheets";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import {
   apply,
   baseline,
+  generate,
+  loadMigrations,
   status,
   type Migration,
   type MigrationOperation,
@@ -206,6 +212,78 @@ function sheets(...grids: Grid[]) {
 }
 
 describe("Sheets migrations", () => {
+  it("generates and applies migrations only for writable tables", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "gasboost-migrations-"));
+    try {
+      const employees = {
+        name: "employees",
+        schema: z.object({ id: z.string() }),
+        primaryKey: "id",
+        readonly: true,
+      };
+      const teams = {
+        name: "teams",
+        schema: z.object({ id: z.string() }),
+        primaryKey: "id",
+        readonly: false,
+      };
+      const offices = { name: "offices", schema: z.object({ name: z.string() }) };
+      await expect(
+        generate({ tables: [employees], directory }),
+      ).resolves.toBeNull();
+      await generate({ tables: [employees, teams, offices], directory });
+      await generate({
+        tables: [
+          {
+            ...employees,
+            schema: employees.schema.extend({ role: z.string() }),
+          },
+          { ...teams, schema: teams.schema.extend({ label: z.string() }) },
+          offices,
+        ],
+        directory,
+      });
+
+      const migrations = await loadMigrations(directory);
+      const officesSchema = { name: "offices", columns: ["name"] };
+      const teamsSchema = { name: "teams", columns: ["id"], primaryKey: "id" };
+      expect(migrations).toEqual([
+        {
+          version: 1,
+          id: "0001",
+          schema: [officesSchema, teamsSchema],
+          operations: [
+            { type: "createTable", table: officesSchema },
+            { type: "createTable", table: teamsSchema },
+          ],
+        },
+        {
+          version: 1,
+          id: "0002",
+          schema: [officesSchema, { ...teamsSchema, columns: ["id", "label"] }],
+          operations: [{ type: "addColumn", table: "teams", column: "label" }],
+        },
+      ]);
+
+      const readonlySheet = grid(1, "employees", [[text("id")], [text("001")]]);
+      const db = sheets(readonlySheet);
+      await expect(apply({ ...db.target, migrations })).resolves.toMatchObject([
+        { id: "0001" },
+        { id: "0002" },
+      ]);
+      expect(db.named("employees")).toEqual(readonlySheet);
+      expect(db.named("offices")?.rows).toEqual([[text("name")]]);
+      expect(db.named("teams")?.rows).toEqual([[text("id"), text("label")]]);
+      for (const request of db.requests.flat()) {
+        expect(request.addSheet?.properties?.title).not.toBe("employees");
+        expect(request.appendDimension?.sheetId).not.toBe(1);
+        expect(request.updateCells?.start?.sheetId).not.toBe(1);
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("applies DDL, DML and history together, keeps unrelated sheets, and reruns without writing", async () => {
     const unrelated = grid(1, "Sheet1", [[formula]]);
     const db = sheets(unrelated);

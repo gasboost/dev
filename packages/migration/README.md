@@ -57,6 +57,8 @@ Commit `migrations/0001.ts`, `migrations/0002.ts`, and subsequent files to Git. 
 
 Each file carries its own post-migration physical schema. The generator saves that snapshot and the operations in the same file. It reads ordered column names from `schema.shape` and records an optional primary key. Initial generation creates tables. Later generation supports new tables and columns appended to existing tables. Changes to Zod types or constraints require a separate compatibility decision and an explicit backfill where needed. Table or column removal, renaming, reordering existing columns, and primary-key changes are unsupported.
 
+Generation excludes tables with `readonly: true` from snapshots and operations. For example, a shared `tables` array can include a readonly SheetORM table owned by another service. Plain `TableDefinition` objects and tables with `readonly: false` are still included.
+
 To add a data migration, include an explicit operation in an unapplied file or create the next sequential file. For a DML-only file, copy the preceding file's physical snapshot into its `schema`.
 
 ```ts
@@ -88,6 +90,14 @@ export default {
 - `update` takes `table`, `key`, and `changes`. It locates an existing unique primary key and writes only the listed cells. Unknown columns, missing keys, duplicate keys, and primary-key updates are rejected.
 
 Values are strings, finite numbers, booleans, or `null` for a blank cell. Strings beginning with `=` are stored as text. Convert dates or richer values to the cell representation your application expects. Historical migrations are validated against their own physical schema. A checksum covers the ID, format version, ordered operations and values, and resulting schema using SHA-256 over compact JSON with sorted object keys and preserved array order. Edit applied schemas and data through a new migration file.
+
+### Moving a previously managed table to readonly
+
+`apply` uses the saved migration files. Pending operations for a table still run even if the source now marks it `readonly: true`. If the last saved snapshot includes that table, `generate` reports an unsupported table removal when it compares the snapshot with the newly filtered schema.
+
+1. Pause migration runs and use the original files with `status` to check every target that uses the chain. Identify the first migration that introduces the table.
+2. If that migration is pending everywhere, keep the applied prefix and revise only the unapplied suffix. Remove the table's operations and snapshot entries throughout the suffix, discard empty migrations, and keep IDs and filenames contiguous. Preserve pending changes for managed tables and verify the revised chain on staging before applying it.
+3. If that migration is already applied anywhere, archive the existing files and target Spreadsheet together, including its history sheet. Point `migration.out` at a new directory and generate a schema-only `0001` matching the writable headers already deployed. Test the cutover on a copy of the Spreadsheet. Remove the copied `__gasboost_migrations` sheet from the copy only, run `baseline --through 0001` against the copy, and verify the new chain with `status`. Use the verified target with the new chain. Preserve the readonly sheet and its data, and carry forward any pending schema and data changes for writable tables in the new chain before applying them.
 
 ## Node.js API
 
