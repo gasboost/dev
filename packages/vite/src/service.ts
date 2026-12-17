@@ -73,18 +73,36 @@ async function readSecret(mode: string, directory: string | false) {
 }
 
 // Keep secrets out of resolved Vite config (including debug dumps) and client defines.
-export async function loadService(config: ResolvedConfig, envDir?: string) {
-  if (!existsSync(join(config.root, "gasboost.config.ts"))) return;
-  const { service } = await loadGasboostConfig({ projectRoot: config.root });
-  if (!service) return;
+export async function loadService(
+  config: ResolvedConfig,
+  envDir?: string,
+  frontendServiceRoot?: string,
+) {
+  const explicit = frontendServiceRoot !== undefined;
+  const projectRoot = explicit
+    ? resolve(config.root, frontendServiceRoot)
+    : config.root;
+  if (!explicit && !existsSync(join(projectRoot, "gasboost.config.ts"))) return;
+  const { service } = await loadGasboostConfig({ projectRoot });
+  if (!service) {
+    if (explicit)
+      throw new Error("frontendServiceRoot requires a service configuration.");
+    return;
+  }
 
-  const directory = envDir ? resolve(config.root, envDir) : config.envDir;
+  const directory = envDir
+    ? resolve(projectRoot, envDir)
+    : explicit
+      ? projectRoot
+      : config.envDir;
   const secret = (await readSecret(config.mode, directory)) ?? "";
   if (!secret || secret.trim().length < 32) {
     throw new Error("GASBOOST_MASTER_SECRET requires at least 32 characters.");
   }
   const tokens = new Set<string>();
-  const credentials = deriveCredentials(service, secret, (value) => tokens.add(value));
+  const credentials = deriveCredentials(service, secret, (value) =>
+    tokens.add(value),
+  );
   // Only outgoing plaintext and incoming hashes may appear in GAS chunks.
   const permitted = [
     ...Object.values(credentials.tokens),
@@ -92,6 +110,16 @@ export async function loadService(config: ResolvedConfig, envDir?: string) {
   ].filter((value): value is string => value !== undefined);
   for (const value of permitted) tokens.delete(value);
   const forbidden = [secret, ...tokens];
+  return createGuard(config, credentials, forbidden, permitted);
+}
+
+// Frontend builds always check reserved references, even without a service.
+async function createGuard(
+  config: ResolvedConfig,
+  credentials?: ServiceCredentials,
+  forbidden: string[] = [],
+  permitted: string[] = [],
+) {
   const privateValues = [...forbidden, ...permitted];
 
   function check(text: string, backend = false) {
@@ -123,7 +151,7 @@ export async function loadService(config: ResolvedConfig, envDir?: string) {
       bundle: Rolldown.OutputBundle,
       backend: boolean,
     ) {
-      if (options.sourcemap)
+      if (credentials && options.sourcemap)
         throw new Error("Disable sourcemaps for service builds.");
       for (const output of Object.values(bundle)) {
         check(output.fileName);
@@ -138,7 +166,7 @@ export async function loadService(config: ResolvedConfig, envDir?: string) {
     },
     async transform(code: string, id: string, backend: boolean) {
       check(code, backend);
-      if (backend && code.includes("GASBOOST_SERVICE")) {
+      if (credentials && backend && code.includes("GASBOOST_SERVICE")) {
         const result = await transformWithOxc(code, id, {
           define: { GASBOOST_SERVICE: JSON.stringify(credentials) },
           sourcemap: false,
@@ -157,25 +185,30 @@ export async function loadService(config: ResolvedConfig, envDir?: string) {
 
 export type Service = Awaited<ReturnType<typeof loadService>>;
 
-export function createFrontendPlugin(envDir?: string): Plugin {
-  let service: Service;
+export function createFrontendPlugin(
+  envDir?: string,
+  frontendServiceRoot?: string,
+): Plugin {
+  let guard: Awaited<ReturnType<typeof createGuard>>;
   return {
     name: "gasboost:frontend",
     apply: "build",
     enforce: "post",
     async configResolved(config) {
-      service = await loadService(config, envDir);
+      guard =
+        (await loadService(config, envDir, frontendServiceRoot)) ??
+        (await createGuard(config));
     },
     transform: {
       order: "pre",
       handler(code) {
-        service?.check(code);
+        guard.check(code);
       },
     },
     generateBundle: {
       order: "post",
       handler(options, bundle) {
-        service?.checkBundle(options, bundle, false);
+        guard.checkBundle(options, bundle, false);
       },
     },
   };

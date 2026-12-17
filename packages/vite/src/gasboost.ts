@@ -8,6 +8,8 @@ export type GasRuntime = Readonly<Record<string, unknown>>;
 export interface GasboostOptions {
   entry: string;
   envDir?: string;
+  /** Require service configuration here, relative to the frontend Vite root. */
+  frontendServiceRoot?: string;
   localRpc?: {
     override?: boolean;
     database?: Record<string, Record<string, Record<string, unknown>[]>>;
@@ -35,7 +37,7 @@ export function gasboost(options: GasboostOptions): {
   dev: Plugin;
 } {
   return {
-    frontend: createFrontendPlugin(options.envDir),
+    frontend: createFrontendPlugin(options.envDir, options.frontendServiceRoot),
     build: createBuildPlugin(options),
     dev: createDevPlugin(options),
   };

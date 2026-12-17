@@ -1154,6 +1154,24 @@ ID は大文字小文字を区別する英数字、`.`、`_`、`-` の1〜128文
 
 Quick Start のように GAS ビルドには `build`、開発サーバーには `dev`、**別途実行するフロントエンドビルドには必ず `frontend`** を登録します。既存のプロジェクトではクライアント用の `plugins` 配列にも `frontend` を追加してください。プラグインを読み込まない別ビルドは検査できません。通常のビルドコマンドで動作し、トークンの発行・登録作業はありません。
 
+既定では各 Vite root の `gasboost.config.ts` を参照します。フロントエンド側に設定ファイルまたは `service` がない場合も、モジュールや成果物の `GASBOOST_SERVICE` と `GASBOOST_MASTER_SECRET` は拒否します。ただし、鍵やトークンの値そのものは照合できません。
+
+フロントエンドが `apps/web`、バックエンドが `apps/gas` のように別 root の場合は、フロントエンド用の設定で **`frontendServiceRoot` を指定**してください。同一 root でも `"."` を指定すると設定漏れを検出できます。
+
+```ts
+// apps/web/vite.config.ts（Vite root は apps/web）
+import { defineConfig } from "vite";
+import { gasboost } from "@gasboost/vite";
+
+const { frontend } = gasboost({
+  entry: "../gas/src/server.ts",
+  frontendServiceRoot: "../gas",
+});
+export default defineConfig({ plugins: [frontend] });
+```
+
+`frontendServiceRoot` はフロントエンドの Vite root からの相対パスまたは絶対パスです。指定時はそのディレクトリの設定ファイル、`service`、秘密鍵のいずれかが欠けると失敗します。鍵の環境ファイルは指定先を基準に読みます（`gasboost({ envDir })` の相対パスも同じ基準です）。公開環境変数、`public`、成果物は引き続きフロントエンド側を検査します。モード別の環境ファイルを使うときは、両ビルドで同じ鍵が解決されるようにしてください。
+
 同じシステム・環境の全サービスに、同じ `GASBOOST_MASTER_SECRET` を GitHub Actions Secrets などから渡します。暗号学的乱数を32バイト以上生成し、例えば `openssl rand -hex 32` の出力を使います。信頼できない PR に本番の秘密鍵を渡さないでください。
 
 ```yaml

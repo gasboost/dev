@@ -212,3 +212,64 @@ test("process key takes precedence and evaluation failures do not disclose the t
   expect(output).not.toContain(token);
   expect(output).not.toContain(secret);
 });
+
+test("frontend without a config still rejects reserved references and assets", async () => {
+  const web = fixture(sender, "console.log('safe')");
+  rmSync(join(web.root, "gasboost.config.ts"));
+  rmSync(join(web.root, ".env.local"));
+  await web.frontend();
+  await expect(
+    web.frontend({
+      name: "reserved-asset",
+      generateBundle() {
+        this.emitFile({
+          type: "asset",
+          fileName: "bad.txt",
+          source: "GASBOOST_SERVICE",
+        });
+      },
+    }),
+  ).rejects.toThrow(/credentials/);
+  for (const expression of [
+    "GASBOOST_SERVICE.id",
+    "process.env.GASBOOST_MASTER_SECRET",
+  ]) {
+    writeFileSync(web.entry, `console.log(${expression})`);
+    await expect(web.frontend()).rejects.toThrow(/credentials/);
+  }
+});
+
+test("frontend uses the specified service root for credentials and its own public env", async () => {
+  const gas = fixture();
+  const web = fixture(sender, "console.log('safe')");
+  rmSync(join(web.root, "gasboost.config.ts"));
+  rmSync(join(web.root, ".env.local"));
+  const run = (frontendServiceRoot: string, extra?: Plugin) =>
+    build({
+      root: web.root,
+      configFile: false,
+      logLevel: "silent",
+      plugins: [
+        gasboost({ entry: gas.entry, frontendServiceRoot }).frontend,
+        extra,
+      ],
+      build: { rollupOptions: { input: web.entry } },
+    });
+  await expect(run(".")).rejects.toThrow(/not found/);
+  await run(gas.root);
+  await expect(
+    run(gas.root, {
+      name: "leak",
+      generateBundle() {
+        this.emitFile({ type: "asset", fileName: "bad.txt", source: token });
+      },
+    }),
+  ).rejects.toThrow(/credentials/);
+  vi.stubEnv("VITE_LEAK", secret);
+  await expect(run(gas.root)).rejects.toThrow(/credentials/);
+  vi.stubEnv("VITE_LEAK", undefined);
+  rmSync(join(gas.root, ".env.local"));
+  await expect(run(gas.root)).rejects.toThrow(/GASBOOST_MASTER_SECRET/);
+  writeFileSync(join(web.root, "gasboost.config.ts"), "export default {}");
+  await expect(run(".")).rejects.toThrow(/requires a service/);
+});
