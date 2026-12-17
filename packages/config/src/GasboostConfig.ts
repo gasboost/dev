@@ -17,7 +17,14 @@ export type GasboostFirebaseConfig = {
   readonly realtimeDatabase?: GasboostRtdbConfig;
 };
 
+export type GasboostServiceConfig = {
+  readonly id: string;
+  readonly dependencies?: readonly string[];
+  readonly trustedClients?: readonly string[];
+};
+
 export type GasboostConfig = {
+  readonly service?: GasboostServiceConfig;
   readonly appsScript?: GasboostAppsScriptConfig;
   readonly firebase?: GasboostFirebaseConfig;
   readonly migration?: GasboostMigrationConfig;
@@ -26,6 +33,7 @@ export type GasboostConfig = {
 };
 
 export type NormalizedGasboostConfig = {
+  readonly service?: GasboostServiceConfig;
   readonly appsScript?: GasboostAppsScriptConfig;
   readonly firebase?: GasboostFirebaseConfig;
   readonly migration?: GasboostMigrationConfig;

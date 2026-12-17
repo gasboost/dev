@@ -2,6 +2,7 @@ import { access } from "node:fs/promises";
 import { resolve } from "node:path";
 import type {
   GasboostConfig,
+  GasboostServiceConfig,
   GasboostFirebaseConfig,
   NormalizedGasboostConfig,
 } from "./GasboostConfig.js";
@@ -59,10 +60,49 @@ export function normalizeGasboostConfig(
       : { ...config.firebase, realtimeDatabase };
 
   return {
+    ...(config.service === undefined
+      ? {}
+      : { service: validateService(config.service) }),
     ...(config.appsScript === undefined
       ? {}
       : { appsScript: config.appsScript }),
     ...(firebase === undefined ? {} : { firebase }),
     ...(migration === undefined ? {} : { migration }),
   };
+}
+
+function validateService(
+  service: GasboostServiceConfig,
+): GasboostServiceConfig {
+  // Match auth's TrustedClientVerifier. Reserve __proto__ for JS object literals.
+  const validId = (id: unknown) =>
+    typeof id === "string" &&
+    id !== "__proto__" &&
+    /^[a-zA-Z0-9._-]{1,128}$/.test(id);
+
+  if (
+    !service ||
+    typeof service !== "object" ||
+    Array.isArray(service) ||
+    Object.keys(service).some(
+      (key) => !["id", "dependencies", "trustedClients"].includes(key),
+    ) ||
+    !validId(service.id)
+  ) {
+    throw new Error("Invalid Gasboost service configuration or id.");
+  }
+
+  for (const field of ["dependencies", "trustedClients"] as const) {
+    const peers = service[field];
+    if (peers === undefined) continue;
+    if (
+      !Array.isArray(peers) ||
+      new Set(peers).size !== peers.length ||
+      peers.includes(service.id) ||
+      !Array.from(peers).every(validId)
+    ) {
+      throw new Error(`Invalid or duplicate service id in service.${field}.`);
+    }
+  }
+  return service;
 }

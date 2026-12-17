@@ -23,6 +23,7 @@ Desired State
 Examples of Desired State include:
 
 - Apps Script application type
+- Service IDs, outgoing dependencies and trusted callers (see the [Vite guide](https://github.com/gasboost/dev/blob/main/packages/vite/README.md#service-credentials))
 - build output directory
 - Firebase capability usage
 - RTDB Security Rules source

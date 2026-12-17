@@ -100,6 +100,7 @@ jobs:
 
       - name: Smoke test packed vite package
         run: |
+          CONFIG_PACKAGE="$(find "$(pwd)/packages/config" -maxdepth 1 -name 'gasboost-config-*.tgz' -print -quit)"
           VITE_PACKAGE="$(find "$(pwd)/packages/vite" -maxdepth 1 -name 'gasboost-vite-*.tgz' -print -quit)"
           FAKE_CORE_PACKAGE="$(find "$(pwd)/packages/fake-core" -maxdepth 1 -name 'gasboost-fake-core-*.tgz' -print -quit)"
           FAKE_NODE_PACKAGE="$(find "$(pwd)/packages/fake-node" -maxdepth 1 -name 'gasboost-fake-node-*.tgz' -print -quit)"
@@ -128,6 +129,7 @@ jobs:
             },
             "pnpm": {
               "overrides": {
+                "@gasboost/config": "file:$CONFIG_PACKAGE",
                 "@gasboost/fake-core": "file:$FAKE_CORE_PACKAGE",
                 "@gasboost/fake-node": "file:$FAKE_NODE_PACKAGE"
               }

@@ -18,3 +18,12 @@ defineGasboostConfig({
     type: "library",
   },
 });
+
+defineGasboostConfig({
+  service: {
+    id: "workflow",
+    dependencies: ["expense"],
+    // @ts-expect-error only IDs are configured, never credentials
+    trustedClients: [{ id: "client", tokenHash: "hash" }],
+  },
+});

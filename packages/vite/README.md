@@ -2,9 +2,10 @@
 
 `@gasboost/app` で構築した Google Apps Script アプリケーションを、Vite でビルド・ローカル開発するためのプラグインです。
 
-`gasboost()` は用途ごとに2つの Vite Plugin を提供します。
+`gasboost()` は用途ごとに3つの Vite Plugin を提供します。
 
 - `build` — Google Apps Script 向けの production build
+- `frontend` — frontend build のサービス認証情報の検査
 - `dev` — ローカル開発時の RPC 実行
 
 ## インストール
@@ -58,7 +59,7 @@ import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { gasboost } from "@gasboost/vite";
 
-const { build, dev } = gasboost({
+const { build, dev, frontend } = gasboost({
   entry: "src/server.ts",
   envDir: ".env",
 });
@@ -75,7 +76,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react(), viteSingleFile(), dev],
+    plugins: [react(), viteSingleFile(), dev, frontend],
     build: {
       outDir: "dist",
     },
@@ -115,7 +116,7 @@ frontend 側の React、single-file 化などの設定は利用側プロジェ�
 ## gasboost()
 
 ```ts
-const { build, dev } = gasboost({
+const { build, dev, frontend } = gasboost({
   entry: "src/server.ts",
   envDir: "config",
 });
@@ -127,6 +128,7 @@ const { build, dev } = gasboost({
 {
   build: Plugin;
   dev: Plugin;
+  frontend: Plugin;
 }
 ```
 
@@ -987,7 +989,7 @@ gasboost()
 frontend と backend を1つの `vite.config.ts` で扱う場合は、mode で分岐します。
 
 ```ts
-const { build, dev } = gasboost({
+const { build, dev, frontend } = gasboost({
   entry: "src/server.ts",
 });
 
@@ -999,7 +1001,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [dev],
+    plugins: [dev, frontend],
   };
 });
 ```
@@ -1123,3 +1125,117 @@ Handler に対応し、戻り値のスキーマは生成しません。`plugins:
 無制約ジェネリクス、Handler のオーバーロードや可変長引数はビルドエラーになります。
 `inputSchema`・`outputSchema`・`parameters` はそれぞれのプラグインが生成するため、
 対象の Tool 定義では手動で指定しないでください。
+
+## Service credentials
+
+`@gasboost/config` 0.4 以降と `@gasboost/vite` 1.8 以降を使います。各リポジトリの Vite root にある `gasboost.config.ts` に、自サービスの通信相手だけを宣言します。
+
+```ts
+// Workflow の gasboost.config.ts
+import { defineGasboostConfig } from "@gasboost/config";
+
+export default defineGasboostConfig({
+  service: { id: "workflow", dependencies: ["expense"] },
+});
+```
+
+```ts
+// Expense の gasboost.config.ts
+import { defineGasboostConfig } from "@gasboost/config";
+
+export default defineGasboostConfig({
+  service: { id: "expense", trustedClients: ["workflow"] },
+});
+```
+
+ID は大文字小文字を区別する英数字、`.`、`_`、`-` の1〜128文字です。`__proto__`、自分自身への通信、各リスト内の重複は禁止です。双方向通信では同じ相手を両リストに書けます。システム内で ID を一意にしてください。他リポジトリの設定は読みません。
+
+### ビルドとローカル開発
+
+Quick Start のように GAS ビルドには `build`、開発サーバーには `dev`、**別途実行するフロントエンドビルドには必ず `frontend`** を登録します。既存のプロジェクトではクライアント用の `plugins` 配列にも `frontend` を追加してください。プラグインを読み込まない別ビルドは検査できません。通常のビルドコマンドで動作し、トークンの発行・登録作業はありません。
+
+既定では各 Vite root の `gasboost.config.ts` を参照します。フロントエンド側に設定ファイルまたは `service` がない場合も、モジュールや成果物の `GASBOOST_SERVICE` と `GASBOOST_MASTER_SECRET` は拒否します。ただし、鍵やトークンの値そのものは照合できません。
+
+フロントエンドが `apps/web`、バックエンドが `apps/gas` のように別 root の場合は、フロントエンド用の設定で **`frontendServiceRoot` を指定**してください。同一 root でも `"."` を指定すると設定漏れを検出できます。
+
+```ts
+// apps/web/vite.config.ts（Vite root は apps/web）
+import { defineConfig } from "vite";
+import { gasboost } from "@gasboost/vite";
+
+const { frontend } = gasboost({
+  entry: "../gas/src/server.ts",
+  frontendServiceRoot: "../gas",
+});
+export default defineConfig({ plugins: [frontend] });
+```
+
+`frontendServiceRoot` はフロントエンドの Vite root からの相対パスまたは絶対パスです。指定時はそのディレクトリの設定ファイル、`service`、秘密鍵のいずれかが欠けると失敗します。鍵の環境ファイルは指定先を基準に読みます（`gasboost({ envDir })` の相対パスも同じ基準です）。公開環境変数、`public`、成果物は引き続きフロントエンド側を検査します。モード別の環境ファイルを使うときは、両ビルドで同じ鍵が解決されるようにしてください。
+
+同じシステム・環境の全サービスに、同じ `GASBOOST_MASTER_SECRET` を GitHub Actions Secrets などから渡します。暗号学的乱数を32バイト以上生成し、例えば `openssl rand -hex 32` の出力を使います。信頼できない PR に本番の秘密鍵を渡さないでください。
+
+```yaml
+- name: Build
+  env:
+    GASBOOST_MASTER_SECRET: ${{ secrets.GASBOOST_MASTER_SECRET }}
+  run: pnpm build
+```
+
+ローカルでは Git 管理外の `.env.local` に開発専用の鍵を設定し、通常どおり `pnpm dev` を起動します。プロセス環境変数を優先し、次に Vite の envDir 内の `.env.[mode].local`、`.env.[mode]`、`.env.local`、`.env` の順に探します。値は変数展開せずに読みます。`service` 設定時は未設定または前後の空白を除いて32文字未満なら失敗します。鍵のランダム性は利用者が確保してください。`service` がなければ鍵は不要です。
+
+### バックエンドでの利用
+
+サーバー専用の型宣言を置きます。`GASBOOST_SERVICE` はビルド時とローカル SSR で置換されます。GAS 上の環境変数や Script Properties は不要です。
+
+```ts
+// src/server/service.d.ts
+declare const GASBOOST_SERVICE: import("@gasboost/vite").ServiceCredentials;
+```
+
+Workflow では認証済みユーザーの ID を渡します。以下の `ExpenseRouter` と `EXPENSE_URL` はアプリ側で定義します。
+
+```ts
+import { MicroServiceClient } from "@gasboost/client/service";
+import {
+  clientMetadataProvider,
+  trustedUserMetadataProvider,
+} from "@gasboost/auth-client/service";
+
+function expenseClient(userId: string) {
+  const { id, tokens } = GASBOOST_SERVICE;
+  const token = tokens.expense;
+  if (!token) throw new Error("Missing expense dependency");
+  return new MicroServiceClient<ExpenseRouter>({
+    url: EXPENSE_URL,
+    queryPath: "rpc",
+    metadataProviders: [
+      clientMetadataProvider({ id, token }),
+      trustedUserMetadataProvider(() => userId),
+    ],
+  });
+}
+```
+
+Expense では受信側の検証器にハッシュ一覧を渡し、対象ルートでクライアント認証、ユーザー確認、権限検査の順に実行します。
+
+```ts
+import { TrustedClientVerifier } from "@gasboost/auth";
+import { clientAuthentication, trustedUserAuthentication } from "@gasboost/auth-app";
+
+const trustedClient = new TrustedClientVerifier(GASBOOST_SERVICE.trustedClients, Utilities);
+const middleware = [
+  clientAuthentication({ trustedClient }),
+  trustedUserAuthentication(),
+  // この後に対象操作の認可ミドルウェアを追加
+];
+```
+
+### 鍵の分離とローテーション
+
+鍵と `JSON.stringify(["gasboost:service:v1", 送信元ID, 受信先ID])` の UTF-8 文字列から HMAC-SHA256 を計算し、パディングなしの Base64URL を送信トークンにします。受信側はこの文字列の SHA-256 を小文字の16進数64桁で受け取ります。環境名は入力に含みません。**同じ鍵と同じ方向のペアなら環境が違っても同じトークン**になるため、開発・検証・本番には別々の鍵を用意します。
+
+鍵を変更したら対象の全サービスを再ビルド・再デプロイします。新旧の鍵は併用できず、切替中は通信が止まることがあります。漏洩時は旧トークンを受け付ける公開デプロイも無効にします。マスターシークレットの漏洩はその鍵を使う全ペアに影響します。送信トークンが漏れるとその経路でユーザーを偽装できます。
+
+- マスターシークレットはビルド環境だけで管理し、GAS や `VITE_` 変数に渡さないでください。GAS のコードには送信トークンが含まれるため、編集権限を制限してください。
+- `dist/` と秘密を含む環境ファイルは Git にコミットせず、CI の Artifact や Cache にも保存しません。サービスビルドのソースマップは無効にします。
+- GitHub Actions では導出したトークンをマスクします。アプリやプラグインから認証情報をログやレスポンスに出さないでください。ブラウザ用モジュールとその依存先、公開環境変数、出力チャンクやアセットを検査しますが、変形された値や外部ツールによるコピーなど、すべての漏洩は検出できません。
