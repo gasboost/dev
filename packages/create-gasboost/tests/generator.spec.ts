@@ -45,6 +45,22 @@ describe("capability skeletons", () => {
       expect(contents).not.toMatch(
         /itemsTable|\.call\("hello"|getApplicationStatus|--mode (server|client)|HtmlService.*(?:vi\.|mock)/,
       );
+      expect(pkg.scripts.check).toBe("biome check .");
+      expect(pkg.scripts["check:fix"]).toBe("biome check --write .");
+      const biome = JSON.parse(files.get("biome.json")!);
+      expect(biome.$schema).toBe(
+        `https://biomejs.dev/schemas/${pkg.devDependencies["@biomejs/biome"]}/schema.json`,
+      );
+      expect(biome.linter.rules).toEqual({
+        preset: "recommended",
+        style: { noNonNullAssertion: "error", useTemplate: "error" },
+      });
+      expect(biome.css.parser.tailwindDirectives).toBe(true);
+      const hasBootstrap = capabilities.frontend && capabilities.authentication;
+      expect(biome.files.includes.includes("!!index.html")).toBe(hasBootstrap);
+      const vite = files.get("vite.config.ts")!;
+      expect(vite).not.toContain("transformIndexHtml");
+      expect(vite.includes("get __BOOTSTRAP__()")).toBe(hasBootstrap);
       expect(pkg.scripts.test).toContain("--passWithNoTests");
       expect(pkg.scripts["build:server"]).toContain("BUILD_TARGET=server");
       expect(files.get("gasboost.config.ts")).toContain(

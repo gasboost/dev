@@ -48,6 +48,7 @@ export const sheetTables = ${
 ] as const`
           : "tables.map(table => new SheetTable({ ...table, dbId: spreadsheetId }))"
       };
+// biome-ignore lint/style/noNonNullAssertion: appsscript.json enables the advanced Sheets service.
 export const sheetGateway = new SheetGateway(Sheets!);
 `,
       "src/backend/lib/db.ts": `import { SheetDB } from "@gasboost/sheetorm";
@@ -69,7 +70,7 @@ vi.mock("../../src/backend/lib/sheets", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/backend/lib/sheets")>();
   const { InMemoryDataStore, InMemoryGateway } = await import("@gasboost/sheetorm");
   const store = new InMemoryDataStore(new Map(actual.sheetTables.map(table => [
-    table.dbId + ":" + table.name, [Object.keys(table.schema.shape)],
+    \`\${table.dbId}:\${table.name}\`, [Object.keys(table.schema.shape)],
   ])));
   return { ...actual, sheetGateway: new InMemoryGateway(store) };
 });

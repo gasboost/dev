@@ -375,7 +375,7 @@ export function appsScriptClient(options = {}) {
 
       for (const [name, value] of Object.entries(template)) {
         const expression = new RegExp(
-          `<\\?=\\s*${escapeRegExp(name)}\\s*\\?>`,
+          `<\\?!?=\\s*${escapeRegExp(name)}\\s*\\?>`,
           "g",
         );
 

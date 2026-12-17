@@ -1,3 +1,4 @@
+import { formatTemplates } from "./biome.js";
 import {
   normalizeCapabilities,
   type CapabilitySelection,
@@ -67,12 +68,14 @@ export function createProjectFiles({
     "package.json": packageJson,
   };
 
-  return Object.entries(files)
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([path, content]) => ({
-      path,
-      content: ensureTrailingNewline(content),
-    }));
+  return formatTemplates(
+    Object.entries(files)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([path, content]) => ({
+        path,
+        content: ensureTrailingNewline(content),
+      })),
+  );
 }
 
 function renderPackageJson({

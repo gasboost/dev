@@ -7,8 +7,11 @@ pnpm dlx @gasboost/create my-app
 # or: npm create @gasboost -- my-app
 cd my-app
 pnpm install
+pnpm check
 pnpm dev
 ```
+
+Run `pnpm check` to check formatting, imports and lint rules with Biome. Use `pnpm check:fix` to apply safe fixes.
 
 The default target is `./gasboost-app`. Existing files are never overwritten by the generator. Frontend installation uses shadcn without `--overwrite`; preserve existing customizations when shadcn asks about a conflict.
 
