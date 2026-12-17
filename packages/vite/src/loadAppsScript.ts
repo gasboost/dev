@@ -5,6 +5,7 @@ import {
   type ResolvedConfig,
 } from "vite";
 import type { GasboostOptions } from "./gasboost";
+import type { Service } from "./service";
 import { installGasRuntime } from "./runtime";
 
 type AppsScriptModule = {
@@ -14,6 +15,7 @@ type AppsScriptModule = {
 export async function loadAppsScript(
   options: GasboostOptions,
   config: ResolvedConfig,
+  service?: Service,
 ): Promise<AppsScriptDescription> {
   installGasRuntime(options.runtime);
 
@@ -26,12 +28,25 @@ export async function loadAppsScript(
     mode: config.mode,
     envDir: options.envDir,
     appType: "custom",
+    plugins: [
+      ...schemaPlugins,
+      service && {
+        name: "gasboost:service-analysis",
+        transform(code, id) {
+          return service.transform(code, id, this.environment.name === "ssr");
+        },
+      },
+    ],
     // Registration also runs when this SSR server evaluates the entry to
     // discover GAS globals, so it needs the same opt-in schema transforms.
-    ...(schemaPlugins.length ? {
-      plugins: schemaPlugins,
-      resolve: { alias: config.resolve.alias, tsconfigPaths: config.resolve.tsconfigPaths },
-    } : {}),
+    ...(schemaPlugins.length
+      ? {
+          resolve: {
+            alias: config.resolve.alias,
+            tsconfigPaths: config.resolve.tsconfigPaths,
+          },
+        }
+      : {}),
 
     ssr: {
       external: ["@gasboost/app"],

@@ -242,6 +242,9 @@ importers:
       '@gasboost/app':
         specifier: 5.2.0
         version: 5.2.0
+      '@gasboost/config':
+        specifier: workspace:^
+        version: link:../config
       '@gasboost/fake-core':
         specifier: workspace:^
         version: link:../fake-core

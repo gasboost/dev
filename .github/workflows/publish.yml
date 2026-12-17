@@ -164,6 +164,29 @@ jobs:
         working-directory: packages/fake-node
         run: pnpm publish --access public --no-git-checks
 
+      # @gasboost/config is consumed by @gasboost/vite, @gasboost/console and @gasboost/cli.
+      - name: Typecheck config
+        if: ${{ needs.check-versions.outputs.publish-config == 'true' }}
+        run: pnpm --filter @gasboost/config typecheck
+
+      - name: Test config
+        if: ${{ needs.check-versions.outputs.publish-config == 'true' }}
+        run: pnpm --filter @gasboost/config test
+
+      - name: Build config
+        if: ${{ needs.check-versions.outputs.publish-config == 'true' || needs.check-versions.outputs.publish-vite == 'true' || needs.check-versions.outputs.publish-console == 'true' || needs.check-versions.outputs.publish-cli == 'true' }}
+        run: pnpm --filter @gasboost/config build
+
+      - name: Verify config package contents
+        if: ${{ needs.check-versions.outputs.publish-config == 'true' }}
+        working-directory: packages/config
+        run: pnpm pack
+
+      - name: Publish config
+        if: ${{ needs.check-versions.outputs.publish-config == 'true' }}
+        working-directory: packages/config
+        run: pnpm publish --access public --no-git-checks
+
       - name: Typecheck vite
         if: ${{ needs.check-versions.outputs.publish-vite == 'true' }}
         run: pnpm --filter @gasboost/vite typecheck
@@ -186,29 +209,6 @@ jobs:
       - name: Publish vite
         if: ${{ needs.check-versions.outputs.publish-vite == 'true' }}
         working-directory: packages/vite
-        run: pnpm publish --access public --no-git-checks
-
-      # @gasboost/config is consumed by @gasboost/console and @gasboost/cli.
-      - name: Typecheck config
-        if: ${{ needs.check-versions.outputs.publish-config == 'true' }}
-        run: pnpm --filter @gasboost/config typecheck
-
-      - name: Test config
-        if: ${{ needs.check-versions.outputs.publish-config == 'true' }}
-        run: pnpm --filter @gasboost/config test
-
-      - name: Build config
-        if: ${{ needs.check-versions.outputs.publish-config == 'true' || needs.check-versions.outputs.publish-console == 'true' || needs.check-versions.outputs.publish-cli == 'true' }}
-        run: pnpm --filter @gasboost/config build
-
-      - name: Verify config package contents
-        if: ${{ needs.check-versions.outputs.publish-config == 'true' }}
-        working-directory: packages/config
-        run: pnpm pack
-
-      - name: Publish config
-        if: ${{ needs.check-versions.outputs.publish-config == 'true' }}
-        working-directory: packages/config
         run: pnpm publish --access public --no-git-checks
 
       # @gasboost/console-runtime is consumed by @gasboost/console.

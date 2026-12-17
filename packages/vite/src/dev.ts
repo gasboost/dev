@@ -1,3 +1,4 @@
+import { loadService, type Service } from "./service";
 import type { AppsScript, RpcMetadata } from "@gasboost/app";
 import { NodeUrlFetchApp } from "@gasboost/fake-node";
 import { createRequire } from "node:module";
@@ -33,6 +34,7 @@ const RTDB_EMULATOR_MODULE_ID = `${RTDB_MODULE_ID}/emulator`;
 const VIRTUAL_RTDB_MODULE_ID = "\0gasboost:rtdb";
 
 export function createDevPlugin(options: GasboostOptions): Plugin {
+  let service: Service;
   const { runtime, template } = options;
 
   let resolvedClientModuleId: string | undefined;
@@ -103,6 +105,14 @@ export function createDevPlugin(options: GasboostOptions): Plugin {
           },
         };
       }
+    },
+
+    async configResolved(config) {
+      service = await loadService(config, options.envDir);
+    },
+
+    transform(code, id) {
+      return service?.transform(code, id, this.environment.name === "ssr");
     },
 
     async resolveId(source, importer, resolveOptions) {
@@ -344,7 +354,9 @@ export function appsScriptClient(options = {}) {
                       name: "UnknownError",
                       message: String(error),
                     },
-            }),
+            }, (_, value) =>
+              service && typeof value === "string" ? service.redact(value) : value,
+            ),
           );
         }
       });

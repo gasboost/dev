@@ -1,3 +1,4 @@
+import { createFrontendPlugin } from "./service";
 import type { Plugin } from "vite";
 import { createBuildPlugin } from "./build";
 import { createDevPlugin } from "./dev";
@@ -29,10 +30,12 @@ export interface GasboostOptions {
 }
 
 export function gasboost(options: GasboostOptions): {
+  frontend: Plugin;
   build: Plugin;
   dev: Plugin;
 } {
   return {
+    frontend: createFrontendPlugin(options.envDir),
     build: createBuildPlugin(options),
     dev: createDevPlugin(options),
   };

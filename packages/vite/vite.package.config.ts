@@ -13,6 +13,7 @@ export default defineConfig({
         /^typescript/,
         /^node:/,
         "@gasboost/app",
+        "@gasboost/config",
         "@gasboost/fake-core",
         "@gasboost/fake-node",
       ],

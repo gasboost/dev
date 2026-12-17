@@ -112,6 +112,8 @@ npm:
 
 Defines and loads `gasboost.config.ts`.
 
+For service-to-service authentication, see the [Vite setup and rotation guide](packages/vite/README.md#service-credentials).
+
 `gasboost.config.ts` is the project's:
 
 > gasboost Project Definition / Desired State

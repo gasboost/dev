@@ -2,6 +2,7 @@ export {
   defineGasboostConfig,
   type GasboostAppsScriptConfig,
   type GasboostConfig,
+  type GasboostServiceConfig,
   type GasboostFirebaseConfig,
   type GasboostMigrationConfig,
   type GasboostRtdbConfig,
