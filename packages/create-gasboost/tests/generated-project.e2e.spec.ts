@@ -722,6 +722,17 @@ export const tables = [defineTable({ name: "fixture", schema: z.object({ id: z.s
           await verifyConsole({
             cwd: temporaryRoot,
           });
+
+          // Verify the frontend guard is active even without a service config.
+          if (capabilities.frontend) {
+            await writeFile(
+              join(temporaryRoot, "src/frontend/main.tsx"),
+              "console.log(GASBOOST_SERVICE.id);",
+            );
+            await expect(
+              runCommand({ cwd: temporaryRoot, args: ["run", "build:client"] }),
+            ).rejects.toThrow(/credentials/);
+          }
         } catch (error) {
           throw new Error(
             [

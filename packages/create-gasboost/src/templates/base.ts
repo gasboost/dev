@@ -262,7 +262,7 @@ ${
   }`
     : ""
 }
-  const { build, dev } = gasboost({
+  const { build, dev${capabilities.frontend ? ", frontend" : ""} } = gasboost({
     entry: "src/backend/main.ts",
 ${capabilities.authentication && capabilities.frontend ? "    ...(local ? { template: { get __BOOTSTRAP__() { return local.bootstrapState(); } } } : {})," : ""}
     localRpc: { override: true${capabilities.database ? ", database: { local: Object.fromEntries(tables.map(table => [table.name, []])) }" : ""} },
@@ -295,7 +295,7 @@ ${
   capabilities.frontend
     ? `  return {
     resolve: { alias: { "@": fileURLToPath(new URL("./src/frontend", import.meta.url)) } },
-    plugins: [react(), tailwind(), viteSingleFile(), ...(serving ? [dev${capabilities.authentication ? ", bootstrap" : ""}] : [])],
+    plugins: [frontend, react(), tailwind(), viteSingleFile(), ...(serving ? [dev${capabilities.authentication ? ", bootstrap" : ""}] : [])],
     build: { outDir: "dist", emptyOutDir: false },
   };`
     : `  return { plugins: serving ? [dev${capabilities.authentication ? ", bootstrap" : ""}] : [build], build: { outDir: "dist", emptyOutDir: false } };`
