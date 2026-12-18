@@ -6,6 +6,33 @@ export function baseFragment(
 ): ProjectFragment {
   return {
     files: {
+      "biome.json": JSON.stringify(
+        {
+          $schema: "https://biomejs.dev/schemas/2.6.11/schema.json",
+          files: {
+            includes: [
+              "**",
+              "!!**/node_modules",
+              "!!**/dist",
+              "!!**/coverage",
+              ...(capabilities.realtime ? ["!!database.rules.json"] : []),
+              ...(capabilities.frontend && capabilities.authentication
+                ? ["!!index.html"]
+                : []),
+            ],
+          },
+          formatter: { indentStyle: "space" },
+          linter: {
+            rules: {
+              preset: "recommended",
+              style: { noNonNullAssertion: "error", useTemplate: "error" },
+            },
+          },
+          css: { parser: { tailwindDirectives: true } },
+        },
+        null,
+        2,
+      ),
       ".gitignore":
         "node_modules/\ndist/\n.env\n.env.*\n!.env.example\ncoverage/\n.DS_Store\n",
       "appsscript.json": JSON.stringify(
@@ -79,9 +106,10 @@ export default defineConfig({
     },
     dependencies: { "@gasboost/app": "^5.5.0" },
     devDependencies: {
+      "@biomejs/biome": "2.6.11",
       "@gasboost/cli": "^0.3.12",
       "@gasboost/config": "^0.2.0",
-      "@gasboost/vite": "^1.6.1",
+      "@gasboost/vite": "^1.9.0",
       "@gasboost/fake-core": "^0.4.0",
       "@gasboost/fake-node": "^0.3.0",
       "@types/google-apps-script": "^2.0.15",
@@ -92,6 +120,8 @@ export default defineConfig({
       "cross-env": "^10.1.0",
     },
     scripts: {
+      check: "biome check .",
+      "check:fix": "biome check --write .",
       dev: "vite",
       console: "gasboost console open",
       clean:
@@ -199,11 +229,13 @@ export const runtime = {
     { type: "WEB_APP", executeAs: "USER" }, new SecurityPolicy([OAuthScope.USERINFO_EMAIL]), "ja", "Asia/Tokyo")),
 };
 export function bootstrapState() {
-  const state = JSON.parse(properties.getScriptProperties().getProperty("APP_STATE")!);
+  const raw = properties.getScriptProperties().getProperty("APP_STATE");
+  if (raw == null) throw new Error("Local APP_STATE is missing");
+  const state = JSON.parse(raw);
   return JSON.stringify({ initialized: state.initialized });
 }
 export function bootstrapUrl(base: string) {
-  return base + "?token=" + encodeURIComponent(token) + "#/bootstrap";
+  return \`\${base}?token=\${encodeURIComponent(token)}#/bootstrap\`;
 }
 `;
 }
@@ -230,8 +262,9 @@ ${
   }`
     : ""
 }
-  const { build, dev } = gasboost({
+  const { build, dev${capabilities.frontend ? ", frontend" : ""} } = gasboost({
     entry: "src/backend/main.ts",
+${capabilities.authentication && capabilities.frontend ? "    ...(local ? { template: { get __BOOTSTRAP__() { return local.bootstrapState(); } } } : {})," : ""}
     localRpc: { override: true${capabilities.database ? ", database: { local: Object.fromEntries(tables.map(table => [table.name, []])) }" : ""} },
 ${
   capabilities.database
@@ -244,11 +277,12 @@ ${
   capabilities.authentication
     ? `  const bootstrap: Plugin = {
     name: "local-bootstrap", apply: "serve",
-    transformIndexHtml: { order: "pre", handler: html => html.replace("<?!= __BOOTSTRAP__ ?>", () => local!.bootstrapState()) },
     configureServer(server) {
-      server.httpServer?.once("listening", () => {
-        const address = server.httpServer!.address();
-        if (address && typeof address !== "string") console.log("Local bootstrap: " + local!.bootstrapUrl("http://localhost:" + address.port + "/"));
+      if (!local) return;
+      const httpServer = server.httpServer;
+      httpServer?.once("listening", () => {
+        const address = httpServer.address();
+        if (address && typeof address !== "string") console.log(\`Local bootstrap: \${local.bootstrapUrl(\`http://localhost:\${address.port}/\`)}\`);
       });
     },
   };`
@@ -261,7 +295,7 @@ ${
   capabilities.frontend
     ? `  return {
     resolve: { alias: { "@": fileURLToPath(new URL("./src/frontend", import.meta.url)) } },
-    plugins: [react(), tailwind(), viteSingleFile(), ...(serving ? [dev${capabilities.authentication ? ", bootstrap" : ""}] : [])],
+    plugins: [frontend, react(), tailwind(), viteSingleFile(), ...(serving ? [dev${capabilities.authentication ? ", bootstrap" : ""}] : [])],
     build: { outDir: "dist", emptyOutDir: false },
   };`
     : `  return { plugins: serving ? [dev${capabilities.authentication ? ", bootstrap" : ""}] : [build], build: { outDir: "dist", emptyOutDir: false } };`

@@ -11,7 +11,7 @@ import {
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
   CAPABILITY_PROFILES,
   type CapabilitySelection,
@@ -458,12 +458,19 @@ async function verifyDev({
       )?.[1];
       expect(challengeUrl).toBeTruthy();
       const token = new URL(challengeUrl!).searchParams.get("token");
+      const verifyBootstrap = async (initialized: boolean) => {
+        if (!capabilities.frontend) return;
+        const html = await (await fetch(baseUrl)).text();
+        expect(html).toContain(`>${JSON.stringify({ initialized })}</script>`);
+      };
+      await verifyBootstrap(false);
       const initialized = await fetch(`${baseUrl}/__gasboost/initializeApp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ input: { token } }),
       });
       expect(await initialized.json()).toEqual({ initialized: true });
+      await verifyBootstrap(true);
     }
 
     if (capabilities.frontend) {
@@ -520,6 +527,26 @@ describe(
     concurrent: false,
   },
   () => {
+    let vitePackage: string;
+    beforeAll(async () => {
+      const cwd = resolve(import.meta.dirname, "../../vite");
+      const destination = await mkdtemp(join(tmpdir(), "gasboost-vite-pack-"));
+      try {
+        await runCommand({ cwd, args: ["build"] });
+        await runCommand({
+          cwd,
+          args: ["pack", "--pack-destination", destination],
+        });
+        const [archive] = await readdir(destination);
+        if (!archive) throw new Error("Vite package was not packed");
+        vitePackage = join(destination, archive);
+      } catch (error) {
+        await rm(destination, { recursive: true, force: true });
+        throw error;
+      }
+      return () => rm(destination, { recursive: true, force: true });
+    });
+
     it("defines exactly seven normalized profiles", () => {
       expect(CAPABILITY_PROFILES).toHaveLength(7);
     });
@@ -543,6 +570,12 @@ describe(
             capabilities,
           });
 
+          // Exercise the workspace plugin before its npm release.
+          const manifest = join(temporaryRoot, "package.json");
+          const pkg = JSON.parse(await readFile(manifest, "utf8"));
+          pkg.devDependencies["@gasboost/vite"] = `file:${vitePackage}`;
+          await writeFile(manifest, JSON.stringify(pkg, null, 2) + "\n");
+
           await installFrontend({
             targetDirectory: temporaryRoot,
             capabilities,
@@ -559,6 +592,14 @@ describe(
               "--reporter=append-only",
             ],
           });
+
+          const check = await runCommand({
+            cwd: temporaryRoot,
+            args: ["check"],
+          });
+          expect(check.stdout + check.stderr).not.toMatch(
+            /Found \d+ (?:error|warning|info)/i,
+          );
 
           const installed = JSON.parse(
             await readFile(join(temporaryRoot, "package.json"), "utf8"),
@@ -681,6 +722,17 @@ export const tables = [defineTable({ name: "fixture", schema: z.object({ id: z.s
           await verifyConsole({
             cwd: temporaryRoot,
           });
+
+          // Verify the frontend guard is active even without a service config.
+          if (capabilities.frontend) {
+            await writeFile(
+              join(temporaryRoot, "src/frontend/main.tsx"),
+              "console.log(GASBOOST_SERVICE.id);",
+            );
+            await expect(
+              runCommand({ cwd: temporaryRoot, args: ["run", "build:client"] }),
+            ).rejects.toThrow(/credentials/);
+          }
         } catch (error) {
           throw new Error(
             [

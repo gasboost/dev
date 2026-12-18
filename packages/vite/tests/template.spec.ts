@@ -48,19 +48,35 @@ describe("template", () => {
     expect(result).toContain(`const ssr = '{"scriptId":"local-script-id"}';`);
   });
 
-  it.each(["<?=ssr?>", "<?= ssr?>", "<?=ssr ?>", "<?= ssr ?>"])(
-    "template expressionの空白差異を許容する: %s",
-    (expression) => {
-      const result = transformHtml({
-        template: {
-          ssr: "value",
-        },
-        html: `<div>${expression}</div>`,
-      });
+  it("preserves literal values across mixed output tags and leaves unknown names alone", () => {
+    const value = "$& $$ $1 $' <tag>";
+    expect(
+      transformHtml({
+        template: { data: value },
+        html: "<?!= data ?>|<?= data ?>|<?!=data?>|<?!= missing ?>",
+      }),
+    ).toBe(`${value}|${value}|${value}|<?!= missing ?>`);
+  });
 
-      expect(result).toBe("<div>value</div>");
-    },
-  );
+  it.each([
+    "<?!=ssr?>",
+    "<?!= ssr?>",
+    "<?!=ssr ?>",
+    "<?!= ssr ?>",
+    "<?=ssr?>",
+    "<?= ssr?>",
+    "<?=ssr ?>",
+    "<?= ssr ?>",
+  ])("template expressionの空白差異を許容する: %s", (expression) => {
+    const result = transformHtml({
+      template: {
+        ssr: "value",
+      },
+      html: `<div>${expression}</div>`,
+    });
+
+    expect(result).toBe("<div>value</div>");
+  });
 
   it("同一variableをすべて置換する", () => {
     const result = transformHtml({

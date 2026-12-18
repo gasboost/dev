@@ -1,6 +1,6 @@
 {
   "name": "@gasboost/create",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Capability-driven project generator for the Gasboost ecosystem",
   "type": "module",
   "bin": {
@@ -52,5 +52,8 @@
   "homepage": "https://github.com/gasboost/dev",
   "publishConfig": {
     "access": "public"
+  },
+  "dependencies": {
+    "@biomejs/biome": "2.6.11"
   }
 }
